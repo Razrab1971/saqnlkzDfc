@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Меню - {{ restaurant.name }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ОБЩИЕ СТИЛИ ДЛЯ ВСЕХ СРЕД */
+        body {
+            background: #f0f0f0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .pages-container {
+            width: 100%;
+            max-width: 210mm;
+        }
+
+        .a4-page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            /* ОДИНАКОВЫЕ ОТСТУПЫ ДЛЯ ЭКРАНА И ПЕЧАТИ */
+            padding: 15mm 20mm 20mm 20mm;
+        }
+
+        /* ФОН */
+        .page-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+        
+        {% if design and design.background_image %}
+        .page-background img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        {% endif %}
+
+        /* КОНТЕНТ */
+        .page-content {
+            position: relative;
+            z-index: 1;
+            height: 100%;
+            background: transparent;
+        }
+
+        .section {
+            margin-bottom: 15mm;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        /* Гарантируем, что раздел не разрывается и начинается с хотя бы одним пунктом */
+        .section:has(.menu-item) {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .section-title {
+            font-size: 16pt;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 8mm;
+            page-break-after: avoid;
+        }
+
+        .menu-items {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8mm 12mm;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: flex-start;
+            page-break-inside: avoid;
+        }
+
+        .item-image {
+            flex: 0 0 25mm;
+            width: 25mm;
+            height: 25mm;
+            margin-right: 4mm;
+        }
+
+        .item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-image {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20pt;
+        }
+
+        .item-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-name-price {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 2mm;
+        }
+
+        .item-name {
+            font-size: 11pt;
+            font-weight: bold;
+            flex: 1;
+            padding-right: 4mm;
+        }
+
+        .item-price {
+            font-size: 11pt;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .item-unit {
+            font-size: 8pt;
+            display: block;
+            margin-top: 0.5mm;
+        }
+
+        .item-description {
+            font-size: 9pt;
+            line-height: 1.3;
+            font-style: italic;
+            margin-top: 2mm;
+        }
+
+        .empty-section {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 10mm;
+            font-style: italic;
+        }
+
+        /* СТИЛИ ДЛЯ ПЕЧАТИ */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0; /* Убираем стандартные отступы браузера */
+            }
+
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: transparent !important;
+                width: 100% !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                display: block !important;
+                height: auto !important;
+            }
+
+            .pages-container {
+                width: 210mm !important;
+                max-width: none !important;
+                height: auto !important;
+            }
+
+            .a4-page {
+                width: 210mm !important;
+                min-height: 297mm !important;
+                height: 297mm !important; /* Фиксированная высота для печати */
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important; /* Сбрасываем padding, так как используем внутренние отступы */
+                page-break-after: always !important;
+                break-after: page !important;
+                position: relative;
+            }
+
+            /* ВАЖНО: Убираем page-break-after у последней страницы */
+            .a4-page:last-child {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+
+            /* ОДИНАКОВЫЕ ВНУТРЕННИЕ ОТСТУПЫ ПРИ ПЕЧАТИ */
+            .page-content {
+                padding: 15mm 20mm 20mm 20mm !important;
+                height: 100% !important;
+            }
+
+            /* ФОН ДЛЯ ПЕЧАТИ */
+            .page-background {
+                position: absolute !important;
+                top: 0 !important;
+                left: 0 !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                z-index: 0 !important;
+            }
+            
+            {% if design and design.background_image %}
+            .page-background img {
+                width: 100% !important;
+                height: 100% !important;
+                object-fit: cover !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            {% endif %}
+
+            .section {
+                margin-bottom: 12mm !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid-page !important;
+            }
+
+            /* Убедимся, что раздел начинается на новой странице если не помещается */
+            .section:not(:first-child) {
+                page-break-before: avoid !important;
+            }
+
+            /* Если раздел не помещается на текущей странице, переносим целиком */
+            .section:has(.menu-item) {
+                page-break-inside: avoid !important;
+                break-inside: avoid-page !important;
+            }
+
+            .section-title {
+                font-size: 14pt !important;
+                margin-bottom: 6mm !important;
+                page-break-after: avoid !important;
+            }
+
+            .menu-items {
+                gap: 6mm 10mm !important;
+                page-break-inside: avoid !important;
+            }
+
+            .menu-item {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            /* Если пункт меню не помещается, переносим на новую страницу */
+            .menu-item:nth-child(n+3) {
+                page-break-before: avoid !important;
+            }
+
+            .item-image {
+                flex: 0 0 22mm !important;
+                width: 22mm !important;
+                height: 22mm !important;
+                margin-right: 3mm !important;
+            }
+
+            .item-name {
+                font-size: 10pt !important;
+            }
+
+            .item-price {
+                font-size: 10pt !important;
+            }
+
+            .item-unit {
+                font-size: 7pt !important;
+            }
+
+            .item-description {
+                font-size: 8pt !important;
+            }
+
+            /* УБИРАЕМ ПУСТУЮ СТРАНИЦУ */
+            html, body {
+                height: auto !important;
+                overflow: visible !important;
+            }
+            
+            /* Убираем лишние отступы и пустое пространство */
+            body:after {
+                display: none !important;
+            }
+        }
+
+        /* АДАПТИВНОСТЬ ДЛЯ МАЛЕНЬКИХ ЭКРАНОВ */
+        @media screen and (max-width: 230mm) {
+            .pages-container {
+                width: 100%;
+            }
+            
+            .a4-page {
+                width: 100%;
+                min-height: auto;
+                margin-bottom: 20px;
+            }
+            
+            .menu-items {
+                grid-template-columns: 1fr;
+                gap: 6mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Контейнер для всех страниц -->
+    <div class="pages-container">
+        {% for section in sections %}
+            {% with section_items=section.menu_items.all %}
+                {% if section_items %}
+                    <!-- Раздел с пунктами меню -->
+                    <div class="a4-page">
+                        <div class="page-background">
+                            {% if design and design.background_image %}
+                            <img src="{{ design.background_image.url }}" alt="Фон">
+                            {% endif %}
+                        </div>
+                        
+                        <div class="page-content">
+                            <div class="section">
+                                <h2 class="section-title">{{ section.name }}</h2>
+                                
+                                <div class="menu-items">
+                                    {% for item in section_items %}
+                                    <div class="menu-item">
+                                        <div class="item-image">
+                                            {% if item.image %}
+                                            <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                                            {% else %}
+                                            <div class="no-image">🍽️</div>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="item-details">
+                                            <div class="item-name-price">
+                                                <span class="item-name">{{ item.name }}</span>
+                                                <span class="item-price">
+                                                    {{ item.price }}
+                                                    <span class="item-unit">руб./{{ item.get_unit_display }}</span>
+                                                </span>
+                                            </div>
+                                            
+                                            {% if item.description %}
+                                            <div class="item-description">
+                                                {{ item.description|truncatechars:120 }}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endwith %}
+        {% endfor %}
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Обработка ошибок изображений
+            const images = document.querySelectorAll('.item-image img');
+            images.forEach(img => {
+                img.onerror = function() {
+                    this.style.display = 'none';
+                    const container = this.parentElement;
+                    container.innerHTML = '<div class="no-image">🍽️</div>';
+                };
+            });
+
+            const bgImages = document.querySelectorAll('.page-background img');
+            bgImages.forEach(img => {
+                img.onerror = function() {
+                    this.style.display = 'none';
+                };
+            });
+
+            // Предотвращаем появление пустой страницы при печати
+            document.addEventListener('beforeprint', function() {
+                // Убираем page-break-after у последней страницы
+                const pages = document.querySelectorAll('.a4-page');
+                if (pages.length > 0) {
+                    pages[pages.length - 1].style.pageBreakAfter = 'avoid';
+                }
+                
+                // Устанавливаем фиксированную высоту для всех страниц
+                document.querySelectorAll('.a4-page').forEach(page => {
+                    page.style.height = '297mm';
+                });
+            });
+
+            // Возвращаем нормальную высоту после печати
+            document.addEventListener('afterprint', function() {
+                document.querySelectorAll('.a4-page').forEach(page => {
+                    page.style.height = '';
+                });
+            });
+
+            // Адаптация для маленьких экранов
+            function adjustForScreen() {
+                const pages = document.querySelectorAll('.a4-page');
+                
+                if (window.innerWidth < 230) {
+                    // На маленьких экранах убираем точные размеры
+                    pages.forEach(page => {
+                        page.style.width = '100%';
+                        page.style.minHeight = 'auto';
+                    });
+                } else {
+                    // На больших экранах показываем точные размеры А4
+                    pages.forEach(page => {
+                        page.style.width = '210mm';
+                        page.style.minHeight = '297mm';
+                    });
+                }
+            }
+            
+            adjustForScreen();
+            window.addEventListener('resize', adjustForScreen);
+        });
+    </script>
+</body>
+</html>
